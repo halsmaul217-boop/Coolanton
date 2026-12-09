@@ -1,0 +1,249 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeutschWelt & MatheWelt</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5ff;color:#202b45}
+header{background:linear-gradient(120deg,#5546df,#168de0);color:white;padding:28px 18px;text-align:center}
+header h1{font-size:32px;margin:5px}
+.stats{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+.stat{background:#ffffff25;padding:12px 20px;border-radius:14px;font-weight:bold}
+nav{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:16px}
+button,input,select{font-size:16px;border:0;border-radius:10px;padding:12px}
+button{background:#5546df;color:white;cursor:pointer;font-weight:bold}
+button:hover{opacity:.85}
+nav button{background:white;color:#5546df;box-shadow:0 2px 8px #0001}
+main{max-width:1000px;margin:auto;padding:15px}
+.panel{background:white;padding:22px;border-radius:18px;margin-bottom:18px;box-shadow:0 3px 12px #0000000c}
+h2{margin-top:0;color:#5546df}
+.search{display:flex;gap:8px;flex-wrap:wrap}
+.search input{flex:1;min-width:180px;background:#f0f3fa}
+.search select{background:#f0f3fa}
+.task{border:1px solid #e4e8f2;padding:16px;border-radius:14px;margin:12px 0}
+.task h3{margin-top:0}
+.task input{background:#f0f3fa;width:100%;margin:8px 0}
+.result{font-weight:bold;margin-top:8px}
+.badges{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}
+.badge{background:#f0f3fa;padding:14px;border-radius:12px;text-align:center}
+.locked{opacity:.35;filter:grayscale(1)}
+.gamebox{background:#f0f3ff;border-radius:15px;padding:20px;text-align:center}
+.hidden{display:none}
+footer{text-align:center;padding:25px;color:#778}
+</style>
+</head>
+<body>
+
+<header>
+<h1>📚 DeutschWelt & MatheWelt</h1>
+<p>Entdecke Aufgaben, sammle Münzen und verdiene Orden!</p>
+<div class="stats">
+<div class="stat">🪙 Münzen: <span id="coins">0</span></div>
+<div class="stat">🏆 Orden: <span id="orderCount">0</span></div>
+<div class="stat">✅ Aufgaben: <span id="doneCount">0</span></div>
+</div>
+</header>
+
+<nav>
+<button onclick="showSection('lernen')">📖 Lernen</button>
+<button onclick="showSection('spiele')">🎮 Spiele</button>
+<button onclick="showSection('orden')">🏆 Orden</button>
+</nav>
+
+<main>
+
+<section id="lernen" class="panel">
+<h2>🔎 Aufgaben suchen</h2>
+<p>Suche Aufgaben in Deutsch und Mathematik.</p>
+<div class="search">
+<select id="subject">
+<option value="alle">Alle Fächer</option>
+<option value="Mathe">Mathematik</option>
+<option value="Deutsch">Deutsch</option>
+</select>
+<input id="searchInput" placeholder="z. B. Geometrie, Plus, Rechtschreibung ...">
+<button onclick="searchTasks()">Suchen</button>
+</div>
+<div id="tasks"></div>
+</section>
+
+<section id="spiele" class="panel hidden">
+<h2>🎮 Spielewelt</h2>
+<p>Ein Spiel kostet 3 Münzen.</p>
+<div class="gamebox">
+<h3>⚡ Zahlen-Blitz</h3>
+<p>Beantworte eine Rechenaufgabe!</p>
+<p><b>Preis: 3 Münzen</b></p>
+<button onclick="startGame()">Spiel für 3 Münzen starten</button>
+<div id="gameArea"></div>
+</div>
+</section>
+
+<section id="orden" class="panel hidden">
+<h2>🏆 Deine Orden</h2>
+<p>Für jeden Orden musst du eine bestimmte Anzahl Aufgaben lösen.</p>
+<div id="badges" class="badges"></div>
+</section>
+
+</main>
+
+<footer>DeutschWelt & MatheWelt · Lernen macht Spaß! 🚀</footer>
+
+<script>
+let coins=Number(localStorage.getItem("dw_coins"))||0;
+let completed=JSON.parse(localStorage.getItem("dw_completed")||"[]");
+
+const tasks=[
+{id:"m1",subject:"Mathe",topic:"Plus",question:"Wie viel ist 25 + 17?",answer:"42"},
+{id:"m2",subject:"Mathe",topic:"Minus",question:"Wie viel ist 80 - 35?",answer:"45"},
+{id:"m3",subject:"Mathe",topic:"Mal",question:"Wie viel ist 7 × 8?",answer:"56"},
+{id:"m4",subject:"Mathe",topic:"Geteilt",question:"Wie viel ist 72 : 9?",answer:"8"},
+{id:"m5",subject:"Mathe",topic:"Geometrie",question:"Wie viele Ecken hat ein Dreieck?",answer:"3"},
+{id:"m6",subject:"Mathe",topic:"Geometrie",question:"Wie viele Seiten hat ein Quadrat?",answer:"4"},
+{id:"m7",subject:"Mathe",topic:"Geometrie",question:"Wie heißt eine Form mit 4 gleich langen Seiten und 4 rechten Winkeln?",answer:"Quadrat"},
+{id:"m8",subject:"Mathe",topic:"Plus",question:"Wie viel ist 125 + 75?",answer:"200"},
+{id:"m9",subject:"Mathe",topic:"Minus",question:"Wie viel ist 100 - 64?",answer:"36"},
+{id:"m10",subject:"Mathe",topic:"Mal",question:"Wie viel ist 9 × 6?",answer:"54"},
+{id:"d1",subject:"Deutsch",topic:"Rechtschreibung",question:"Welches Wort ist richtig geschrieben: Haus oder Hous?",answer:"Haus"},
+{id:"d2",subject:"Deutsch",topic:"Rechtschreibung",question:"Welches Wort ist richtig: Fahrrad oder Farad?",answer:"Fahrrad"},
+{id:"d3",subject:"Deutsch",topic:"Grammatik",question:"Was ist die Mehrzahl von Buch?",answer:"Bücher"},
+{id:"d4",subject:"Deutsch",topic:"Grammatik",question:"Was ist die Mehrzahl von Kind?",answer:"Kinder"},
+{id:"d5",subject:"Deutsch",topic:"Wortarten",question:"Welche Wortart ist das Wort laufen?",answer:"Verb"},
+{id:"d6",subject:"Deutsch",topic:"Wortarten",question:"Welche Wortart ist das Wort schön?",answer:"Adjektiv"},
+{id:"d7",subject:"Deutsch",topic:"Wortarten",question:"Welche Wortart ist das Wort Hund?",answer:"Nomen"},
+{id:"d8",subject:"Deutsch",topic:"Grammatik",question:"Ich ___ heute zur Schule. (gehe/gehen)",answer:"gehe"},
+{id:"d9",subject:"Deutsch",topic:"Rechtschreibung",question:"Wie schreibt man die Mehrzahl von Maus?",answer:"Mäuse"},
+{id:"d10",subject:"Deutsch",topic:"Grammatik",question:"Was ist die Vergangenheit von gehen? (ich ...)",answer:"ging"}
+];
+
+function getMilestones(){
+let arr=[];
+for(let n=10;n<=100;n+=5)arr.push(n);
+return arr;
+}
+
+function save(){
+localStorage.setItem("dw_coins",coins);
+localStorage.setItem("dw_completed",JSON.stringify(completed));
+update();
+}
+
+function update(){
+document.getElementById("coins").textContent=coins;
+document.getElementById("doneCount").textContent=completed.length;
+document.getElementById("orderCount").textContent=
+getMilestones().filter(n=>completed.length>=n).length;
+showBadges();
+}
+
+function searchTasks(){
+let subject=document.getElementById("subject").value;
+let query=document.getElementById("searchInput").value.toLowerCase().trim();
+let filtered=tasks.filter(t=>
+(subject==="alle"||t.subject===subject)&&
+(t.question.toLowerCase().includes(query)||
+t.topic.toLowerCase().includes(query)||
+t.subject.toLowerCase().includes(query))
+);
+let area=document.getElementById("tasks");
+area.innerHTML="";
+if(filtered.length===0){
+area.innerHTML="<p>Keine passenden Aufgaben gefunden!</p>";
+return;
+}
+filtered.forEach(t=>{
+let div=document.createElement("div");
+div.className="task";
+let already=completed.includes(t.id);
+div.innerHTML=`
+<h3>${t.subject==="Mathe"?"🔢":"✏️"} ${t.topic}</h3>
+<p>${t.question}</p>
+${already?"<b>✅ Schon gelöst!</b>":`
+<input id="answer-${t.id}" placeholder="Deine Antwort">
+<button onclick="checkTask('${t.id}')">Antwort prüfen</button>
+`}
+<div class="result" id="result-${t.id}"></div>`;
+area.appendChild(div);
+});
+}
+
+function checkTask(id){
+let task=tasks.find(t=>t.id===id);
+let input=document.getElementById("answer-"+id);
+let answer=input.value.trim().toLowerCase();
+let result=document.getElementById("result-"+id);
+if(answer===task.answer.toLowerCase()){
+completed.push(id);
+coins++;
+save();
+searchTasks();
+alert("🎉 Richtig! Du bekommst 1 Münze!");
+}else{
+result.textContent="❌ Leider falsch. Versuche es noch einmal!";
+}
+}
+
+function showBadges(){
+let area=document.getElementById("badges");
+if(!area)return;
+area.innerHTML="";
+getMilestones().forEach((n,i)=>{
+let earned=completed.length>=n;
+let div=document.createElement("div");
+div.className="badge "+(earned?"":"locked");
+div.innerHTML=`
+<div style="font-size:30px">${earned?"🏅":"🔒"}</div>
+<b>${i+1}. Orden</b>
+<p>${n} Aufgaben</p>
+${earned?"Freigeschaltet!":"Noch "+(n-completed.length)+" Aufgaben"}`;
+area.appendChild(div);
+});
+}
+
+function showSection(name){
+["lernen","spiele","orden"].forEach(id=>{
+document.getElementById(id).classList.toggle("hidden",id!==name);
+});
+if(name==="orden")showBadges();
+}
+
+function startGame(){
+if(coins<3){
+alert("Du brauchst 3 Münzen, um dieses Spiel zu starten!");
+return;
+}
+coins-=3;
+save();
+let a=Math.floor(Math.random()*10)+1;
+let b=Math.floor(Math.random()*10)+1;
+let answer=a+b;
+document.getElementById("gameArea").innerHTML=`
+<h3>⚡ Zahlen-Blitz</h3>
+<h2>${a} + ${b} = ?</h2>
+<input id="gameAnswer" placeholder="Deine Antwort">
+<button onclick="checkGame(${answer})">Prüfen</button>
+<p id="gameResult"></p>`;
+}
+
+function checkGame(answer){
+let value=document.getElementById("gameAnswer").value.trim();
+let result=document.getElementById("gameResult");
+if(Number(value)===answer){
+result.textContent="🎉 Super! Du hast richtig gerechnet!";
+}else{
+result.textContent="Noch nicht richtig. Die richtige Antwort ist "+answer+".";
+}
+}
+
+document.getElementById("searchInput").addEventListener("keydown",e=>{
+if(e.key==="Enter")searchTasks();
+});
+
+searchTasks();
+update();
+</script>
+</body>
+</html>
